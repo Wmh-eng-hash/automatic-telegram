@@ -1,0 +1,3013 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>毕业季 · 智能点名</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.1.1/tesseract.min.js">
+    </script>
+    <style>
+        /* ============================================================
+           iOS 27 液态玻璃设计系统 (全面圆角)
+           ============================================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --glass-bg: rgba(255, 248, 242, 0.55);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --glass-shadow: 0 8px 32px rgba(80, 50, 40, 0.06);
+            --radius-lg: 32px;
+            --radius-md: 24px;
+            --radius-sm: 18px;
+            --radius-xs: 14px;
+            --font: -apple-system, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            --accent: #e8855c;
+            --accent-dark: #d66a4a;
+            --text-primary: #1d1d1f;
+            --text-secondary: #5a4a3a;
+            --text-muted: #8a7a6a;
+            --color-timer: #007AFF;
+            --color-warning: #FF6B35;
+            --color-draw: #34C759;
+        }
+
+        body {
+            font-family: var(--font);
+            background: linear-gradient(165deg, #f5ede8 0%, #f2e3da 50%, #ebd5cb 100%);
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow: hidden;
+            color: var(--text-primary);
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(180, 130, 110, 0.25);
+            border-radius: 8px;
+        }
+
+        /* ===== 启动画面 ===== */
+        .splash {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: linear-gradient(145deg, #f2e3da, #ebd5cb);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: splashFade 10s forwards;
+        }
+        .splash-card {
+            max-width: 360px;
+            width: 100%;
+            padding: 40px 28px;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(40px) saturate(180%);
+            -webkit-backdrop-filter: blur(40px) saturate(180%);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 30px 60px rgba(80, 50, 40, 0.06);
+            text-align: center;
+        }
+        .splash-icon {
+            font-size: 64px;
+            margin-bottom: 8px;
+            animation: floatIcon 3s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+        }
+        @keyframes floatIcon {
+            0%,
+            100% {
+                transform: translateY(0) scale(1);
+            }
+            50% {
+                transform: translateY(-12px) scale(1.02);
+            }
+        }
+        .splash-title {
+            font-size: 2.4rem;
+            font-weight: 700;
+            color: #3d2a20;
+            letter-spacing: 2px;
+        }
+        .splash-sub {
+            font-size: 1rem;
+            color: #7a5a4a;
+            margin: 4px 0 16px;
+            opacity: 0;
+            animation: fadeUp 1.2s 1.6s forwards;
+        }
+        .splash-msg {
+            font-size: 0.95rem;
+            color: #5a3a2a;
+            line-height: 1.7;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 14px 18px;
+            border-radius: var(--radius-sm);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            opacity: 0;
+            animation: fadeUp 1.2s 3.0s forwards;
+            margin-bottom: 14px;
+        }
+        .splash-author {
+            font-size: 0.9rem;
+            color: #5a3a2a;
+            opacity: 0;
+            animation: fadeUp 1.2s 5.0s forwards;
+        }
+        .splash-author span {
+            color: #c0392b;
+            font-weight: 600;
+        }
+        .skip-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #3d2a20;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            min-height: 40px;
+            min-width: 40px;
+        }
+        .skip-btn:disabled {
+            opacity: 0.3;
+            transform: scale(0.95);
+            cursor: not-allowed;
+        }
+        .skip-btn:active:not(:disabled) {
+            transform: scale(0.90);
+        }
+        @keyframes splashFade {
+            0%,
+            92% {
+                opacity: 1;
+                visibility: visible;
+            }
+            100% {
+                opacity: 0;
+                visibility: hidden;
+            }
+        }
+        @keyframes fadeUp {
+            0% {
+                opacity: 0;
+                transform: translateY(16px) scale(0.94);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        .splash.hidden {
+            display: none !important;
+        }
+
+        /* ===== 主容器 ===== */
+        .app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh;
+            max-height: 100vh;
+            max-height: 100dvh;
+            opacity: 0;
+            transition: opacity 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+            overflow: hidden;
+            position: relative;
+        }
+        .app.ready {
+            opacity: 1;
+        }
+
+        /* ============================================================
+           灵动岛 (多活动)
+           ============================================================ */
+        .dynamic-island {
+            position: fixed;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.92);
+            z-index: 600;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(30px) saturate(180%);
+            -webkit-backdrop-filter: blur(30px) saturate(180%);
+            border-radius: 40px;
+            padding: 6px 12px;
+            min-height: 36px;
+            min-width: 80px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .dynamic-island.show {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateX(-50%) scale(1);
+        }
+
+        .island-items {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+            flex-wrap: nowrap;
+            overflow: hidden;
+        }
+
+        .island-item-expanded {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            min-width: 60px;
+            padding: 2px 4px;
+        }
+        .island-item-expanded .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .island-item-expanded .dot.warning {
+            background: var(--color-warning);
+            animation: pulse-dot 1.2s ease-in-out infinite;
+        }
+        .island-item-expanded .dot.timer {
+            background: var(--color-timer);
+        }
+        .island-item-expanded .dot.draw {
+            background: var(--color-draw);
+        }
+        @keyframes pulse-dot {
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.4);
+                opacity: 0.6;
+            }
+        }
+        .island-item-expanded .label {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .island-item-expanded .action {
+            background: rgba(255, 255, 255, 0.12);
+            border: none;
+            color: #fff;
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s;
+            min-height: 28px;
+            font-family: var(--font);
+            flex-shrink: 0;
+        }
+        .island-item-expanded .action:active {
+            transform: scale(0.90);
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .island-item-collapsed {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .circle-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: #fff;
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .circle-icon:active {
+            transform: scale(0.88);
+        }
+        .circle-icon.timer {
+            background: var(--color-timer);
+        }
+        .circle-icon.warning {
+            background: var(--color-warning);
+        }
+        .circle-icon.draw {
+            background: var(--color-draw);
+        }
+
+        .island-item-collapsed.hidden {
+            display: none;
+        }
+
+        /* ===== 主滚动区域 ===== */
+        .main-scroll {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 12px 16px 100px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* ===== 顶部栏 ===== */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0 12px;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .greeting {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            padding: 6px 16px;
+            border-radius: 30px;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+        }
+        .top-time {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            padding: 6px 14px;
+            border-radius: 30px;
+            border: 1px solid var(--glass-border);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ===== 姓名卡片 ===== */
+        .name-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(40px) saturate(180%);
+            -webkit-backdrop-filter: blur(40px) saturate(180%);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+            padding: 20px 16px;
+            margin: 2px 0 10px;
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .name-display {
+            font-size: clamp(2.8rem, 12vw, 5.2rem);
+            font-weight: 700;
+            color: var(--text-primary);
+            min-height: 1.4em;
+            letter-spacing: 1px;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            line-height: 1.2;
+        }
+        .name-display.placeholder {
+            color: #a09080;
+            font-weight: 400;
+            font-size: clamp(1.2rem, 3vw, 1.8rem);
+        }
+        .name-display.pop {
+            animation: namePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        @keyframes namePop {
+            0% {
+                transform: scale(0.72);
+                opacity: 0.2;
+                filter: blur(3px);
+            }
+            50% {
+                transform: scale(1.04);
+                opacity: 1;
+                filter: blur(0);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+                filter: blur(0);
+            }
+        }
+
+        /* ============================================================
+           批量评价面板 (多人抽选后)
+           ============================================================ */
+        .batch-eval-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(40px) saturate(180%);
+            -webkit-backdrop-filter: blur(40px) saturate(180%);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            padding: 16px 16px 12px;
+            margin: 8px 0 12px;
+            display: none;
+            animation: slideUp 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .batch-eval-panel.show {
+            display: block;
+        }
+        @keyframes slideUp {
+            0% {
+                opacity: 0;
+                transform: translateY(20px) scale(0.94);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .batch-eval-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .batch-eval-header .title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .batch-eval-header .close-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: none;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            font-size: 16px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.25s;
+        }
+        .batch-eval-header .close-btn:active {
+            transform: scale(0.88);
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .batch-eval-actions {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .batch-eval-actions .btn {
+            flex: 1;
+            min-width: 80px;
+            padding: 8px 12px;
+            font-size: 13px;
+            font-weight: 600;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            font-family: var(--font);
+            text-align: center;
+            min-height: 40px;
+        }
+        .batch-eval-actions .btn:active {
+            transform: scale(0.94);
+        }
+        .batch-eval-actions .btn-all-qualified {
+            background: linear-gradient(145deg, #7ebd7e, #5da05d);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(93, 160, 93, 0.15);
+        }
+        .batch-eval-actions .btn-all-unqualified {
+            background: linear-gradient(145deg, var(--accent), var(--accent-dark));
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(214, 106, 74, 0.15);
+        }
+        .batch-eval-actions .btn-close-panel {
+            background: rgba(255, 255, 255, 0.15);
+            color: var(--text-secondary);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .batch-student-list {
+            max-height: 160px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding-right: 4px;
+        }
+        .batch-student-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 10px;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: var(--radius-xs);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+            transition: all 0.2s;
+        }
+        .batch-student-item .name {
+            flex: 1;
+        }
+        .batch-student-item .status-badge {
+            font-size: 12px;
+            padding: 2px 10px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+        }
+        .batch-student-item .status-badge.done {
+            background: rgba(93, 160, 93, 0.15);
+            color: #2e7d32;
+        }
+        .batch-student-item .actions {
+            display: flex;
+            gap: 6px;
+        }
+        .batch-student-item .actions .btn-sm {
+            padding: 2px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: var(--font);
+            min-height: 28px;
+        }
+        .batch-student-item .actions .btn-sm:active {
+            transform: scale(0.90);
+        }
+        .batch-student-item .actions .btn-sm.qualified {
+            background: #7ebd7e;
+            color: #fff;
+        }
+        .batch-student-item .actions .btn-sm.unqualified {
+            background: var(--accent-dark);
+            color: #fff;
+        }
+        .batch-student-item .actions .btn-sm.done {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        /* ============================================================
+           DOCK 栏上方 - 液态玻璃按钮组
+           ============================================================ */
+        .btn-dock-area {
+            position: fixed;
+            bottom: 72px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 350;
+            display: flex;
+            gap: 6px;
+            background: rgba(255, 248, 242, 0.5);
+            backdrop-filter: blur(40px) saturate(200%);
+            -webkit-backdrop-filter: blur(40px) saturate(200%);
+            padding: 6px 8px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 4px 24px rgba(80, 50, 40, 0.04);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .btn-dock-area .btn {
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            border: none;
+            border-radius: var(--radius-sm);
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: var(--text-primary);
+            touch-action: manipulation;
+            min-height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            white-space: nowrap;
+            font-family: var(--font);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+        }
+        .btn-dock-area .btn:active {
+            transform: scale(0.92);
+            background: rgba(255, 255, 255, 0.6);
+        }
+        .btn-dock-area .btn-primary {
+            background: linear-gradient(145deg, var(--accent), var(--accent-dark));
+            border-color: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(214, 106, 74, 0.2);
+        }
+        .btn-dock-area .btn-primary:active {
+            box-shadow: 0 2px 8px rgba(214, 106, 74, 0.12);
+            background: linear-gradient(145deg, var(--accent-dark), #c45a3a);
+        }
+        .btn-dock-area .btn-outline {
+            background: transparent;
+            border: 1.5px solid rgba(214, 106, 74, 0.2);
+            color: var(--accent-dark);
+        }
+        .btn-dock-area .btn-outline:active {
+            background: rgba(214, 106, 74, 0.04);
+        }
+        .btn-dock-area .btn-ghost {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.15);
+            color: var(--text-secondary);
+        }
+        .btn-dock-area .btn-ghost:active {
+            background: rgba(255, 255, 255, 0.25);
+        }
+        .btn .icon-symbol {
+            font-size: 16px;
+            line-height: 1;
+            opacity: 0.8;
+            font-weight: 400;
+        }
+        .btn-primary .icon-symbol {
+            opacity: 1;
+        }
+
+        @media (max-width: 480px) {
+            .btn-dock-area {
+                bottom: 64px;
+                padding: 4px 6px;
+                gap: 4px;
+                border-radius: var(--radius-sm);
+            }
+            .btn-dock-area .btn {
+                padding: 6px 10px;
+                font-size: 11px;
+                min-height: 34px;
+                gap: 4px;
+                border-radius: var(--radius-xs);
+            }
+            .btn-dock-area .btn .icon-symbol {
+                font-size: 14px;
+            }
+        }
+        @media (max-width: 380px) {
+            .btn-dock-area .btn {
+                padding: 4px 8px;
+                font-size: 10px;
+                min-height: 30px;
+            }
+            .btn-dock-area .btn .icon-symbol {
+                font-size: 12px;
+            }
+        }
+
+        /* ===== 筛选 & 统计 ===== */
+        .filter-bar {
+            background: var(--glass-bg);
+            backdrop-filter: blur(30px) saturate(180%);
+            -webkit-backdrop-filter: blur(30px) saturate(180%);
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            margin: 6px 0 10px;
+        }
+        .filter-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .filter-row select {
+            flex: 1;
+            min-width: 100px;
+            padding: 8px 14px;
+            font-size: 13px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            font-family: var(--font);
+            color: var(--text-primary);
+            appearance: none;
+            -webkit-appearance: none;
+            min-height: 40px;
+            transition: all 0.25s;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a6a5a' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 36px;
+        }
+        .filter-row select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(232, 133, 92, 0.08);
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .filter-stats {
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            margin-top: 8px;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 4px 16px;
+            border-radius: 30px;
+            display: inline-block;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .filter-stats span {
+            color: var(--accent-dark);
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .partial-inline {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: var(--radius-sm);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .partial-inline.show {
+            display: flex;
+        }
+        .partial-inline input {
+            width: 56px;
+            padding: 8px 4px;
+            font-size: 15px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.08);
+            text-align: center;
+            min-height: 38px;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-family: var(--font);
+        }
+        .partial-inline input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(232, 133, 92, 0.06);
+        }
+        .partial-inline .btn {
+            padding: 6px 16px;
+            min-height: 38px;
+            font-size: 13px;
+            flex: 0 1 auto;
+            border-radius: 30px;
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s;
+            font-family: var(--font);
+        }
+        .partial-inline .btn:active {
+            transform: scale(0.92);
+            opacity: 0.8;
+        }
+
+        /* ===== 评价结果 ===== */
+        .result-area {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px) saturate(150%);
+            -webkit-backdrop-filter: blur(20px) saturate(150%);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            padding: 12px 16px;
+            margin: 8px 0 4px;
+        }
+        .result-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .result-head h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .result-head .badge {
+            font-size: 12px;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.12);
+            padding: 2px 12px;
+            border-radius: 20px;
+        }
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            max-height: 110px;
+            overflow-y: auto;
+        }
+        .result-col {
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: var(--radius-sm);
+            padding: 4px 10px;
+            min-height: 32px;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+        .result-col .item {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 2px;
+            font-size: 13px;
+            border-bottom: 1px solid rgba(200, 180, 170, 0.04);
+        }
+        .result-col .item:last-child {
+            border-bottom: none;
+        }
+        .result-col .item.qualified {
+            color: #2e7d32;
+        }
+        .result-col .item.unqualified {
+            color: #c62828;
+        }
+        .result-col .empty {
+            color: var(--text-muted);
+            font-size: 12px;
+            text-align: center;
+            padding: 6px 0;
+        }
+        @media (max-width: 480px) {
+            .result-grid {
+                grid-template-columns: 1fr;
+                max-height: 150px;
+            }
+            .result-col {
+                max-height: 70px;
+            }
+        }
+
+        /* ===== 评价弹出 (单人) ===== */
+        .eval-popup {
+            position: fixed;
+            bottom: 130px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(255, 248, 242, 0.75);
+            backdrop-filter: blur(40px) saturate(200%);
+            -webkit-backdrop-filter: blur(40px) saturate(200%);
+            border-radius: var(--radius-md);
+            padding: 10px 20px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 12px 40px rgba(80, 50, 40, 0.06);
+            z-index: 500;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            white-space: nowrap;
+        }
+        .eval-popup.show {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateX(-50%) translateY(0);
+        }
+        .eval-popup .label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .eval-popup .btn {
+            padding: 6px 16px;
+            min-height: 34px;
+            font-size: 13px;
+            flex: 0 1 auto;
+            border: none;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            font-family: var(--font);
+        }
+        .eval-popup .btn:active {
+            transform: scale(0.92);
+        }
+        .eval-popup .btn-green {
+            background: linear-gradient(145deg, #7ebd7e, #5da05d);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(93, 160, 93, 0.15);
+        }
+        .eval-popup .btn-red {
+            background: linear-gradient(145deg, var(--accent), var(--accent-dark));
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(214, 106, 74, 0.15);
+        }
+        @media (max-width: 500px) {
+            .eval-popup {
+                flex-wrap: wrap;
+                justify-content: center;
+                padding: 10px 14px;
+                width: calc(100% - 32px);
+                border-radius: var(--radius-sm);
+                bottom: 115px;
+                white-space: normal;
+            }
+            .eval-popup .label {
+                width: 100%;
+                text-align: center;
+            }
+        }
+
+        /* ===== DOCK ===== */
+        .dock {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 400;
+            background: rgba(255, 248, 242, 0.5);
+            backdrop-filter: blur(40px) saturate(200%);
+            -webkit-backdrop-filter: blur(40px) saturate(200%);
+            border-top: 1px solid var(--glass-border);
+            padding: 6px 12px 10px;
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: 0 -2px 20px rgba(80, 50, 40, 0.02);
+        }
+        .dock-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0px;
+            padding: 4px 12px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            touch-action: manipulation;
+            min-height: 44px;
+            min-width: 44px;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-family: var(--font);
+            position: relative;
+        }
+        .dock-item:active {
+            transform: scale(0.88);
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .dock-item .icon {
+            font-size: 22px;
+            line-height: 1.2;
+        }
+        .dock-item .label {
+            font-size: 10px;
+            font-weight: 500;
+            color: var(--text-muted);
+            letter-spacing: 0.2px;
+            margin-top: 1px;
+        }
+        .dock-item.active .label {
+            color: var(--accent-dark);
+            font-weight: 600;
+        }
+        .dock-item .dot {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 7px;
+            height: 7px;
+            background: var(--accent);
+            border-radius: 50%;
+            border: 1.5px solid rgba(255, 248, 242, 0.5);
+            display: none;
+        }
+
+        /* ===== 面板 ===== */
+        .panel-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 800;
+            background: rgba(40, 30, 25, 0.12);
+            backdrop-filter: blur(8px) saturate(120%);
+            -webkit-backdrop-filter: blur(8px) saturate(120%);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .panel-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .panel-sheet {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 900;
+            background: rgba(255, 248, 242, 0.72);
+            backdrop-filter: blur(50px) saturate(200%);
+            -webkit-backdrop-filter: blur(50px) saturate(200%);
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+            border-top: 1px solid var(--glass-border);
+            box-shadow: 0 -8px 40px rgba(80, 50, 40, 0.03);
+            padding: 14px 20px 24px;
+            padding-bottom: max(24px, env(safe-area-inset-bottom));
+            transform: translateY(100%);
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            max-height: 85vh;
+            overflow-y: auto;
+            will-change: transform;
+        }
+        .panel-sheet.show {
+            transform: translateY(0);
+        }
+        .panel-handle {
+            width: 36px;
+            height: 4px;
+            background: rgba(160, 140, 130, 0.2);
+            border-radius: 4px;
+            margin: 0 auto 14px;
+            flex-shrink: 0;
+        }
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(200, 180, 170, 0.08);
+        }
+        .panel-header .title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .panel-close {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(8px);
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .panel-close:active {
+            transform: scale(0.88);
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* 控制中心 */
+        .cc-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .cc-item {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(8px);
+            border-radius: var(--radius-sm);
+            padding: 12px 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            min-height: 48px;
+        }
+        .cc-item:active {
+            transform: scale(0.94);
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .cc-item .icon {
+            font-size: 20px;
+            width: 30px;
+            text-align: center;
+            flex-shrink: 0;
+            opacity: 0.7;
+        }
+        .cc-item .info {
+            flex: 1;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-primary);
+            line-height: 1.2;
+        }
+        .cc-item .info .sub {
+            font-size: 11px;
+            font-weight: 400;
+            color: var(--text-muted);
+        }
+        .switch-cc {
+            position: relative;
+            width: 44px;
+            height: 26px;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        .switch-cc input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+            position: absolute;
+        }
+        .switch-cc .slider {
+            position: absolute;
+            inset: 0;
+            background: rgba(160, 140, 130, 0.2);
+            border-radius: 26px;
+            transition: 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .switch-cc .slider::before {
+            content: "";
+            position: absolute;
+            height: 20px;
+            width: 20px;
+            left: 2px;
+            bottom: 2px;
+            background: #fff;
+            border-radius: 50%;
+            transition: 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+        }
+        .switch-cc input:checked+.slider {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+        .switch-cc input:checked+.slider::before {
+            transform: translateX(18px);
+        }
+
+        /* 计时器 */
+        .timer-display {
+            font-size: clamp(3.6rem, 14vw, 6rem);
+            font-weight: 700;
+            text-align: center;
+            color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 2px;
+            padding: 12px 0;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            margin: 4px 0 12px;
+        }
+        .timer-ctrl {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 6px 0 10px;
+        }
+        .timer-ctrl .btn {
+            flex: 0 1 auto;
+            padding: 8px 20px;
+            min-height: 40px;
+            font-size: 14px;
+            border: none;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            font-family: var(--font);
+        }
+        .timer-ctrl .btn:active {
+            transform: scale(0.92);
+        }
+        .timer-ctrl .btn-primary {
+            background: linear-gradient(145deg, var(--accent), var(--accent-dark));
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(214, 106, 74, 0.15);
+        }
+        .timer-ctrl .btn-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: var(--text-primary);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .timer-ctrl .btn-outline {
+            background: transparent;
+            border: 1.5px solid rgba(214, 106, 74, 0.15);
+            color: var(--accent-dark);
+        }
+        .timer-adjust {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin: 4px 0 10px;
+        }
+        .timer-adjust .btn {
+            flex: 0 1 auto;
+            padding: 6px 16px;
+            min-height: 36px;
+            font-size: 14px;
+            border: none;
+            border-radius: 30px;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-secondary);
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.25s;
+            font-family: var(--font);
+        }
+        .timer-adjust .btn:active {
+            transform: scale(0.92);
+            background: rgba(255, 255, 255, 0.15);
+        }
+        .timer-status {
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* 数据面板 */
+        .data-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .data-grid .btn {
+            width: 100%;
+            min-height: 44px;
+            font-size: 13px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            font-family: var(--font);
+            padding: 10px 12px;
+        }
+        .data-grid .btn:active {
+            transform: scale(0.94);
+        }
+        .data-grid .btn-primary {
+            background: linear-gradient(145deg, var(--accent), var(--accent-dark));
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(214, 106, 74, 0.12);
+        }
+        .data-grid .btn-secondary {
+            background: rgba(255, 255, 255, 0.15);
+            color: var(--text-primary);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .data-grid .btn-outline {
+            background: transparent;
+            border: 1.5px solid rgba(214, 106, 74, 0.12);
+            color: var(--accent-dark);
+        }
+        .data-grid .btn-ghost {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-secondary);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+        .data-count {
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 10px;
+        }
+
+        /* 数据库编辑 */
+        .db-table-wrap {
+            max-height: 45vh;
+            overflow-y: auto;
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .db-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .db-table th {
+            padding: 8px 12px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: rgba(255, 215, 190, 0.02);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(4px);
+        }
+        .db-table td {
+            padding: 4px 12px;
+            border-bottom: 1px solid rgba(200, 180, 170, 0.02);
+        }
+        .db-table input {
+            width: 100%;
+            border: none;
+            background: transparent;
+            padding: 6px 2px;
+            font-size: 13px;
+            font-family: var(--font);
+            color: var(--text-primary);
+            border-radius: 8px;
+            min-height: 32px;
+        }
+        .db-table input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .db-table .btn-sm {
+            padding: 2px 12px;
+            min-height: 28px;
+            font-size: 11px;
+            border: none;
+            border-radius: 20px;
+            background: rgba(214, 106, 74, 0.06);
+            color: var(--accent-dark);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: var(--font);
+        }
+        .db-table .btn-sm:active {
+            transform: scale(0.92);
+            background: rgba(214, 106, 74, 0.12);
+        }
+
+        /* 信息弹窗 */
+        .info-body {
+            padding: 4px 0 8px;
+        }
+        .info-body .card {
+            background: rgba(255, 215, 190, 0.02);
+            padding: 14px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(255, 255, 255, 0.02);
+            margin-bottom: 10px;
+        }
+        .info-body .card p {
+            margin: 4px 0;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        .info-body .card .highlight {
+            background: rgba(255, 255, 255, 0.06);
+            padding: 10px;
+            border-radius: var(--radius-xs);
+            margin-top: 8px;
+            text-align: center;
+            font-weight: 600;
+            color: #c0392b;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 130px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(60, 40, 30, 0.65);
+            backdrop-filter: blur(30px) saturate(180%);
+            -webkit-backdrop-filter: blur(30px) saturate(180%);
+            color: #fff;
+            padding: 10px 24px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 500;
+            z-index: 9997;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            max-width: 90%;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.02);
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .hidden-input {
+            display: none;
+        }
+
+        /* 响应式 */
+        @media (max-width: 480px) {
+            .main-scroll {
+                padding: 8px 12px 90px;
+            }
+            .dock {
+                padding: 4px 8px 8px;
+            }
+            .dock-item {
+                padding: 2px 8px;
+                min-height: 36px;
+                min-width: 36px;
+            }
+            .dock-item .icon {
+                font-size: 18px;
+            }
+            .dock-item .label {
+                font-size: 9px;
+            }
+            .name-card {
+                padding: 14px 12px;
+                border-radius: var(--radius-md);
+            }
+            .cc-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+            }
+            .cc-item {
+                padding: 10px 10px;
+                min-height: 44px;
+                border-radius: var(--radius-xs);
+            }
+            .cc-item .icon {
+                font-size: 18px;
+                width: 26px;
+            }
+            .cc-item .info {
+                font-size: 12px;
+            }
+            .panel-sheet {
+                padding: 12px 14px 18px;
+                border-radius: var(--radius-md) var(--radius-md) 0 0;
+            }
+            .data-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .timer-display {
+                font-size: clamp(2.8rem, 12vw, 4.5rem);
+            }
+            .eval-popup {
+                bottom: 110px;
+                padding: 10px 14px;
+                width: calc(100% - 24px);
+            }
+            .eval-popup .btn {
+                padding: 4px 14px;
+                min-height: 32px;
+                font-size: 12px;
+            }
+            .dynamic-island {
+                top: 8px;
+                padding: 4px 10px;
+                min-height: 30px;
+                min-width: 60px;
+                font-size: 11px;
+                border-radius: 30px;
+            }
+            .circle-icon {
+                width: 24px;
+                height: 24px;
+                font-size: 12px;
+            }
+            .island-item-expanded .action {
+                font-size: 10px;
+                padding: 1px 10px;
+                min-height: 24px;
+            }
+            .batch-student-list {
+                max-height: 120px;
+            }
+            .batch-eval-actions .btn {
+                font-size: 12px;
+                padding: 6px 10px;
+                min-height: 34px;
+            }
+            .batch-student-item {
+                font-size: 13px;
+                padding: 4px 8px;
+            }
+            .batch-student-item .actions .btn-sm {
+                font-size: 11px;
+                padding: 1px 10px;
+                min-height: 26px;
+            }
+        }
+        @media (max-width: 380px) {
+            .cc-grid {
+                grid-template-columns: 1fr;
+            }
+            .data-grid {
+                grid-template-columns: 1fr;
+            }
+            .btn-dock-area .btn {
+                padding: 4px 8px;
+                font-size: 10px;
+                min-height: 30px;
+            }
+            .btn-dock-area .btn .icon-symbol {
+                font-size: 12px;
+            }
+            .batch-eval-actions .btn {
+                flex: 1 1 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== 启动画面 ===== -->
+    <div class="splash" id="splash">
+        <button class="skip-btn" id="skipBtn" disabled>跳过</button>
+        <div class="splash-card">
+            <div class="splash-icon">🎓</div>
+            <div class="splash-title">致青春</div>
+            <div class="splash-sub">智能点名 · 毕业珍藏版</div>
+            <div class="splash-msg">愿此去繁花似锦<br>再相逢依旧如故</div>
+            <div class="splash-author">制作人 · <span>王铭浩</span></div>
+        </div>
+    </div>
+
+    <!-- ===== 灵动岛 (多活动容器) ===== -->
+    <div class="dynamic-island" id="dynamicIsland">
+        <div class="island-items" id="islandItems"></div>
+    </div>
+
+    <!-- ===== Toast ===== -->
+    <div class="toast" id="toast"></div>
+
+    <!-- ===== 评价弹出 (单人) ===== -->
+    <div class="eval-popup" id="evalPopup">
+        <span class="label">⭐ 素养评价</span>
+        <button class="btn btn-green" id="evalQualified">合格</button>
+        <button class="btn btn-red" id="evalUnqualified">不合格</button>
+    </div>
+
+    <!-- ===== 主应用 ===== -->
+    <div class="app" id="app">
+
+        <div class="main-scroll" id="mainScroll">
+            <div class="top-bar">
+                <div class="greeting" id="greeting">🌸 毕业快乐</div>
+                <div class="top-time" id="topTime">--:--</div>
+            </div>
+
+            <div class="name-card">
+                <div class="name-display placeholder" id="displayName">🎓 准备就绪</div>
+            </div>
+
+            <!-- 批量评价面板 (多人抽选后出现) -->
+            <div class="batch-eval-panel" id="batchEvalPanel">
+                <div class="batch-eval-header">
+                    <span class="title">👥 批量评价</span>
+                    <button class="close-btn" id="batchEvalClose">✕</button>
+                </div>
+                <div class="batch-eval-actions">
+                    <button class="btn btn-all-qualified" id="batchAllQualified">✅ 全合格</button>
+                    <button class="btn btn-all-unqualified" id="batchAllUnqualified">❌ 全不合格</button>
+                    <button class="btn btn-close-panel" id="batchEvalCloseAlt">关闭</button>
+                </div>
+                <div class="batch-student-list" id="batchStudentList"></div>
+            </div>
+
+            <div class="filter-bar">
+                <div class="filter-row">
+                    <select id="classFilter"><option value="">全部班级</option></select>
+                </div>
+                <div class="partial-inline" id="partialInline">
+                    <span>人数</span>
+                    <input type="number" id="drawCount" min="1" value="5" inputmode="numeric">
+                    <button class="btn" id="confirmPartial">确定</button>
+                </div>
+                <div class="filter-stats">
+                    🎯 剩余 <span id="remainingCount">0</span> 人
+                </div>
+            </div>
+
+            <div class="result-area">
+                <div class="result-head">
+                    <h3>📋 素养评价</h3>
+                    <span class="badge" id="resultBadge">合格 0 · 不合格 0</span>
+                </div>
+                <div class="result-grid">
+                    <div class="result-col" id="qualifiedCol"><div class="empty">暂无合格</div></div>
+                    <div class="result-col" id="unqualifiedCol"><div class="empty">暂无不合格</div></div>
+                </div>
+            </div>
+            <div style="height: 4px;"></div>
+        </div>
+
+        <!-- 按钮组 (Dock上方) -->
+        <div class="btn-dock-area" id="btnDockArea">
+            <button class="btn btn-primary" id="drawBtn">
+                <span class="icon-symbol">◉</span> 随机
+            </button>
+            <button class="btn btn-outline" id="partialBtn">
+                <span class="icon-symbol">⊞</span> 多人
+            </button>
+            <button class="btn btn-ghost" id="resetBtn">
+                <span class="icon-symbol">⟳</span> 重置
+            </button>
+        </div>
+
+        <!-- DOCK -->
+        <div class="dock" id="dock">
+            <button class="dock-item active" data-panel="home" id="dockHome">
+                <span class="icon">⌂</span>
+                <span class="label">点名</span>
+            </button>
+            <button class="dock-item" data-panel="timer" id="dockTimer">
+                <span class="icon">◷</span>
+                <span class="label">计时器</span>
+            </button>
+            <button class="dock-item" data-panel="control" id="dockControl">
+                <span class="icon">◈</span>
+                <span class="label">控制</span>
+                <span class="dot" id="ccDot"></span>
+            </button>
+            <button class="dock-item" data-panel="data" id="dockData">
+                <span class="icon">▦</span>
+                <span class="label">数据</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ===== 面板：控制中心 ===== -->
+    <div class="panel-overlay" id="ccOverlay"></div>
+    <div class="panel-sheet" id="ccSheet">
+        <div class="panel-handle"></div>
+        <div class="panel-header">
+            <div class="title">◈ 控制中心</div>
+            <button class="panel-close" id="ccClose">✕</button>
+        </div>
+        <div class="cc-grid">
+            <div class="cc-item" id="ccPolitical">
+                <span class="icon">◉</span>
+                <div class="info">评价模式 <div class="sub">点名后评价</div></div>
+                <label class="switch-cc">
+                    <input type="checkbox" id="ccPoliticalToggle" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="cc-item" id="ccImport">
+                <span class="icon">⬇</span>
+                <div class="info">导入名单 <div class="sub">Excel / OCR / JSON</div></div>
+            </div>
+            <div class="cc-item" id="ccEditDB">
+                <span class="icon">✎</span>
+                <div class="info">编辑数据库 <div class="sub">增删改学生</div></div>
+            </div>
+            <div class="cc-item" id="ccClear">
+                <span class="icon">⌫</span>
+                <div class="info">清除记录 <div class="sub">重置所有数据</div></div>
+            </div>
+            <div class="cc-item" id="ccVersion">
+                <span class="icon">ℹ</span>
+                <div class="info">版本信息 <div class="sub">v6.0.0 毕业版</div></div>
+            </div>
+            <div class="cc-item" id="ccTutorial">
+                <span class="icon">?</span>
+                <div class="info">使用指南 <div class="sub">快速上手</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 面板：计时器 ===== -->
+    <div class="panel-overlay" id="timerOverlay"></div>
+    <div class="panel-sheet" id="timerSheet">
+        <div class="panel-handle"></div>
+        <div class="panel-header">
+            <div class="title">◷ 计时器</div>
+            <button class="panel-close" id="timerClose">✕</button>
+        </div>
+        <div class="timer-display" id="timerDisplay">05:00</div>
+        <div class="timer-adjust">
+            <button class="btn" id="timerMinus">−1 分</button>
+            <button class="btn" id="timerPlus">+1 分</button>
+        </div>
+        <div class="timer-ctrl">
+            <button class="btn btn-primary" id="timerStart">▶ 开始</button>
+            <button class="btn btn-secondary" id="timerPause" style="display:none;">⏸ 暂停</button>
+            <button class="btn btn-outline" id="timerReset">⟳ 重置</button>
+        </div>
+        <div class="timer-status" id="timerStatus">就绪</div>
+    </div>
+
+    <!-- ===== 面板：数据管理 ===== -->
+    <div class="panel-overlay" id="dataOverlay"></div>
+    <div class="panel-sheet" id="dataSheet">
+        <div class="panel-handle"></div>
+        <div class="panel-header">
+            <div class="title">▦ 数据管理</div>
+            <button class="panel-close" id="dataClose">✕</button>
+        </div>
+        <div class="data-grid">
+            <button class="btn btn-primary" id="dataImport">⬇ 导入名单</button>
+            <button class="btn btn-secondary" id="dataEditDB">✎ 编辑数据库</button>
+            <button class="btn btn-outline" id="dataClear">⌫ 清除记录</button>
+            <button class="btn btn-ghost" id="dataResetDefault">⟳ 恢复默认</button>
+        </div>
+        <div class="data-count">当前名单：<span id="dataCount">0</span> 人</div>
+    </div>
+
+    <!-- ===== 数据库编辑面板 ===== -->
+    <div class="panel-overlay" id="dbEditOverlay" style="z-index:950;"></div>
+    <div class="panel-sheet" id="dbEditSheet" style="z-index:960;max-height:90vh;">
+        <div class="panel-handle"></div>
+        <div class="panel-header">
+            <div class="title">✎ 编辑数据库</div>
+            <button class="panel-close" id="dbEditClose">✕</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <button class="btn btn-primary" style="padding:6px 16px;min-height:36px;font-size:13px;border:none;border-radius:30px;background:linear-gradient(145deg,var(--accent),var(--accent-dark));color:#fff;font-weight:600;cursor:pointer;font-family:var(--font);" id="dbAddStudent">➕ 添加</button>
+            <button class="btn btn-outline" style="padding:6px 16px;min-height:36px;font-size:13px;border:1.5px solid rgba(214,106,74,0.15);border-radius:30px;background:transparent;color:var(--accent-dark);font-weight:600;cursor:pointer;font-family:var(--font);" id="dbResetDefault">⟳ 恢复默认</button>
+        </div>
+        <div class="db-table-wrap">
+            <table class="db-table">
+                <thead><tr><th>姓名</th><th>班级</th><th style="width:60px;text-align:center;">操作</th></tr></thead>
+                <tbody id="dbTableBody"></tbody>
+            </table>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px;">
+            <button class="btn btn-ghost" style="padding:6px 16px;min-height:36px;font-size:13px;border:none;border-radius:30px;background:rgba(255,255,255,0.04);color:var(--text-secondary);font-weight:500;cursor:pointer;font-family:var(--font);" id="dbEditCancel">取消</button>
+            <button class="btn btn-primary" style="padding:6px 16px;min-height:36px;font-size:13px;border:none;border-radius:30px;background:linear-gradient(145deg,var(--accent),var(--accent-dark));color:#fff;font-weight:600;cursor:pointer;font-family:var(--font);" id="dbEditSave">💾 保存</button>
+        </div>
+    </div>
+
+    <!-- ===== 信息弹窗 ===== -->
+    <div class="panel-overlay" id="infoOverlay" style="z-index:970;"></div>
+    <div class="panel-sheet" id="infoSheet" style="z-index:980;max-height:80vh;">
+        <div class="panel-handle"></div>
+        <div class="panel-header">
+            <div class="title" id="infoTitle">ℹ 信息</div>
+            <button class="panel-close" id="infoClose">✕</button>
+        </div>
+        <div class="info-body" id="infoBody"></div>
+    </div>
+
+    <!-- ===== 隐藏文件输入 ===== -->
+    <input type="file" class="hidden-input" id="fileInput" accept=".xlsx,.xls,.json,.png,.jpg,.jpeg,.bmp,.webp">
+
+    <script>
+        // ============================================================
+        //  核心逻辑
+        // ============================================================
+
+        // ---------- 默认数据 ----------
+        const DEFAULT_STUDENTS = [
+            '1'
+        ].map(name => ({ 姓名: name, 班级: '九年级 班' }));
+
+        // ---------- 状态 ----------
+        let students = [];
+        let selectedStudents = new Set();
+        let currentFilters = {};
+        let politicalMode = true;
+        let currentSelectedStudent = null;
+        let qualifiedStudents = [];
+        let unqualifiedStudents = [];
+        let drawCount = 0;
+        let totalDraws = 0;
+        const SPECIAL_STUDENT = '出错了，请重试';
+        let triggerPosition = [4, 5, 11][Math.floor(Math.random() * 3)];
+
+        // 计时器
+        let timerSeconds = 300;
+        let timerRemaining = 300;
+        let timerRunning = false;
+        let timerInterval = null;
+        let timerPaused = false;
+
+        // 灵动岛活动
+        let islandActivities = [];
+
+        // 批量评价待处理列表
+        let batchPendingStudents = [];
+
+        // ---------- DOM 引用 ----------
+        const $ = id => document.getElementById(id);
+        const displayName = $('displayName');
+        const qualifiedCol = $('qualifiedCol');
+        const unqualifiedCol = $('unqualifiedCol');
+        const remainingCount = $('remainingCount');
+        const classFilter = $('classFilter');
+        const partialInline = $('partialInline');
+        const drawCountInput = $('drawCount');
+        const toast = $('toast');
+        const evalPopup = $('evalPopup');
+        const resultBadge = $('resultBadge');
+        const islandItems = $('islandItems');
+        const dynamicIsland = $('dynamicIsland');
+        const batchEvalPanel = $('batchEvalPanel');
+        const batchStudentList = $('batchStudentList');
+
+        // ---------- 工具 ----------
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function showToast(msg, duration = 2000) {
+            toast.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.remove('show'), duration);
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        }
+
+        // ============================================================
+        //  灵动岛多活动管理 (支持点击调换优先级)
+        // ============================================================
+        function getPriority(type, data) {
+            if (type === 'warning') return 3;
+            if (type === 'timer') {
+                if (data && data.remaining <= 30) return 2.5;
+                return 2;
+            }
+            if (type === 'draw') return 1;
+            return 0;
+        }
+
+        function addIslandActivity(type, label, isWarning = false, action = null, data = {}) {
+            // 移除同类型旧活动
+            islandActivities = islandActivities.filter(a => a.type !== type);
+            const activity = {
+                type,
+                label,
+                isWarning,
+                action: action || (() => {}),
+                data,
+                priority: getPriority(type, data),
+                timestamp: Date.now()
+            };
+            islandActivities.push(activity);
+            renderIsland();
+        }
+
+        function removeIslandActivity(type) {
+            islandActivities = islandActivities.filter(a => a.type !== type);
+            renderIsland();
+        }
+
+        function clearIslandActivities() {
+            islandActivities = [];
+            renderIsland();
+        }
+
+        function renderIsland() {
+            const now = Date.now();
+            // 过滤过期的draw活动
+            islandActivities = islandActivities.filter(a => {
+                if (a.type === 'draw' && now - a.timestamp > 5000) return false;
+                return true;
+            });
+
+            if (islandActivities.length === 0) {
+                dynamicIsland.classList.remove('show');
+                return;
+            }
+
+            // 按优先级排序 (从高到低)
+            const sorted = [...islandActivities].sort((a, b) => b.priority - a.priority);
+            const expanded = sorted[0];
+            const collapsed = sorted.slice(1);
+
+            let html = '';
+            const dotClass = expanded.isWarning ? 'dot warning' : (expanded.type === 'timer' ? 'dot timer' : 'dot draw');
+            const actionHtml = expanded.action ? `<button class="action" data-type="${expanded.type}">查看</button>` : '';
+            html += `
+                        <div class="island-item-expanded">
+                            <span class="${dotClass}"></span>
+                            <span class="label">${expanded.label}</span>
+                            ${actionHtml}
+                        </div>
+                    `;
+
+            collapsed.forEach(item => {
+                let icon = '◷';
+                let colorClass = 'timer';
+                if (item.type === 'warning') { icon = '⚠';
+                    colorClass = 'warning'; } else if (item.type === 'draw') { icon = '●';
+                    colorClass = 'draw'; }
+                html += `
+                            <div class="island-item-collapsed">
+                                <div class="circle-icon ${colorClass}" data-type="${item.type}">${icon}</div>
+                            </div>
+                        `;
+            });
+
+            islandItems.innerHTML = html;
+            dynamicIsland.classList.add('show');
+
+            // 展开项 "查看" 按钮
+            islandItems.querySelectorAll('.action').forEach(btn => {
+                const type = btn.dataset.type;
+                const activity = islandActivities.find(a => a.type === type);
+                if (activity && activity.action) {
+                    btn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        activity.action();
+                    });
+                }
+            });
+
+            // 折叠图标点击 → 调换优先级 (对标iOS)
+            islandItems.querySelectorAll('.circle-icon').forEach(el => {
+                el.addEventListener('click', function() {
+                    const type = this.dataset.type;
+                    const activity = islandActivities.find(a => a.type === type);
+                    if (!activity) return;
+                    // 将该活动优先级提升为当前最高 + 0.1，确保成为最高
+                    const maxPriority = Math.max(...islandActivities.map(a => a.priority));
+                    activity.priority = maxPriority + 0.1;
+                    // 重新渲染
+                    renderIsland();
+                    // 同时触发一个轻微触感反馈 (无硬件API，略)
+                    // 用户点击后，该活动变为展开，原展开项自动折叠，顺序保持
+                });
+            });
+        }
+
+        // ============================================================
+        //  批量评价逻辑
+        // ============================================================
+        function showBatchEvalPanel(studentsList) {
+            batchPendingStudents = studentsList.map(name => ({ name, evaluated: false }));
+            renderBatchList();
+            batchEvalPanel.classList.add('show');
+        }
+
+        function renderBatchList() {
+            const pending = batchPendingStudents.filter(s => !s.evaluated);
+            if (pending.length === 0) {
+                batchEvalPanel.classList.remove('show');
+                showToast('✅ 批量评价完成');
+                return;
+            }
+            let html = '';
+            pending.forEach((item, idx) => {
+                html += `
+                            <div class="batch-student-item" data-idx="${idx}">
+                                <span class="name">${item.name}</span>
+                                <div class="actions">
+                                    <button class="btn-sm qualified" data-name="${item.name}">合格</button>
+                                    <button class="btn-sm unqualified" data-name="${item.name}">不合格</button>
+                                </div>
+                            </div>
+                        `;
+            });
+            batchStudentList.innerHTML = html;
+            batchStudentList.querySelectorAll('.btn-sm.qualified').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const name = this.dataset.name;
+                    batchEvaluate(name, 'qualified');
+                });
+            });
+            batchStudentList.querySelectorAll('.btn-sm.unqualified').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const name = this.dataset.name;
+                    batchEvaluate(name, 'unqualified');
+                });
+            });
+        }
+
+        function batchEvaluate(name, type) {
+            const item = batchPendingStudents.find(s => s.name === name && !s.evaluated);
+            if (!item) return;
+            addPoliticalResult(name, type);
+            item.evaluated = true;
+            renderBatchList();
+            if (batchPendingStudents.every(s => s.evaluated)) {
+                batchEvalPanel.classList.remove('show');
+                showToast('✅ 全部评价完成');
+            }
+        }
+
+        function batchAllQualified() {
+            const pending = batchPendingStudents.filter(s => !s.evaluated);
+            if (pending.length === 0) return;
+            pending.forEach(item => {
+                addPoliticalResult(item.name, 'qualified');
+                item.evaluated = true;
+            });
+            renderBatchList();
+            showToast(`✅ 已批量标记 ${pending.length} 人合格`);
+            if (batchPendingStudents.every(s => s.evaluated)) {
+                batchEvalPanel.classList.remove('show');
+            }
+        }
+
+        function batchAllUnqualified() {
+            const pending = batchPendingStudents.filter(s => !s.evaluated);
+            if (pending.length === 0) return;
+            pending.forEach(item => {
+                addPoliticalResult(item.name, 'unqualified');
+                item.evaluated = true;
+            });
+            renderBatchList();
+            showToast(`❌ 已批量标记 ${pending.length} 人不合格`);
+            if (batchPendingStudents.every(s => s.evaluated)) {
+                batchEvalPanel.classList.remove('show');
+            }
+        }
+
+        function closeBatchPanel() {
+            const pending = batchPendingStudents.filter(s => !s.evaluated);
+            if (pending.length > 0) {
+                if (!confirm(`还有 ${pending.length} 人未评价，确定关闭吗？`)) return;
+            }
+            batchEvalPanel.classList.remove('show');
+            batchPendingStudents = [];
+        }
+
+        // ---------- 数据持久化 ----------
+        function saveStudents() {
+            localStorage.setItem('graduation_students', JSON.stringify(students));
+        }
+
+        function loadStudents() {
+            const data = localStorage.getItem('graduation_students');
+            if (data) {
+                try {
+                    students = JSON.parse(data);
+                    if (!students.length) throw new Error('空');
+                    return true;
+                } catch (_) {
+                    localStorage.removeItem('graduation_students');
+                }
+            }
+            return false;
+        }
+
+        function initData() {
+            if (!loadStudents()) {
+                students = JSON.parse(JSON.stringify(DEFAULT_STUDENTS));
+                saveStudents();
+            }
+            selectedStudents = new Set();
+            qualifiedStudents = [];
+            unqualifiedStudents = [];
+            drawCount = 0;
+            totalDraws = 0;
+            currentSelectedStudent = null;
+            evalPopup.classList.remove('show');
+            batchEvalPanel.classList.remove('show');
+            clearIslandActivities();
+
+            localStorage.removeItem('graduation_selected');
+            localStorage.removeItem('graduation_political');
+
+            const modePref = localStorage.getItem('graduation_political_mode');
+            if (modePref === 'off') {
+                politicalMode = false;
+                document.getElementById('ccPoliticalToggle').checked = false;
+            } else {
+                politicalMode = true;
+                document.getElementById('ccPoliticalToggle').checked = true;
+            }
+            updateUI();
+            updateDisplay();
+            displayName.textContent = '🎓 准备就绪';
+            displayName.className = 'name-display placeholder';
+            updateTimerDisplay();
+            updateDataCount();
+        }
+
+        // ---------- 获取剩余 ----------
+        function getRemainingStudents() {
+            return students.filter(s => {
+                for (const [field, value] of Object.entries(currentFilters)) {
+                    if (s[field] !== value) return false;
+                }
+                return !selectedStudents.has(s.姓名);
+            });
+        }
+
+        // ---------- 筛选器 ----------
+        function generateFilters() {
+            classFilter.innerHTML = '<option value="">全部班级</option>';
+            const classes = [...new Set(students.map(s => s.班级).filter(Boolean))];
+            classes.forEach(cls => {
+                const opt = document.createElement('option');
+                opt.value = cls;
+                opt.textContent = cls;
+                classFilter.appendChild(opt);
+            });
+            if (currentFilters.班级) classFilter.value = currentFilters.班级;
+            classFilter.onchange = function() {
+                if (this.value) currentFilters.班级 = this.value;
+                else delete currentFilters.班级;
+                updateDisplay();
+            };
+        }
+
+        // ---------- 更新显示 ----------
+        function updateDisplay() {
+            const remaining = getRemainingStudents();
+            remainingCount.textContent = remaining.length;
+            if (remaining.length === 0 && students.length > 0) {
+                displayName.textContent = '🎉 全部点完啦！';
+                displayName.className = 'name-display placeholder';
+            }
+            updateDataCount();
+            if (totalDraws > 0) {
+                const rate = qualifiedStudents.length / totalDraws;
+                if (rate < 0.5 && totalDraws >= 3) {
+                    addIslandActivity('warning',
+                        `⚠️ 合格率 ${Math.round(rate*100)}% (${qualifiedStudents.length}/${totalDraws})`,
+                        true,
+                        () => { showToast('📊 查看评价详情'); },
+                        { rate }
+                    );
+                } else {
+                    removeIslandActivity('warning');
+                }
+            } else {
+                removeIslandActivity('warning');
+            }
+        }
+
+        // ---------- 更新评价 UI ----------
+        function updateUI() {
+            if (qualifiedStudents.length) {
+                qualifiedCol.innerHTML = qualifiedStudents.map(name =>
+                    `<div class="item qualified">${name} <span>✓</span></div>`
+                ).join('');
+            } else {
+                qualifiedCol.innerHTML = '<div class="empty">暂无合格</div>';
+            }
+            if (unqualifiedStudents.length) {
+                unqualifiedCol.innerHTML = unqualifiedStudents.map(name =>
+                    `<div class="item unqualified">${name} <span>✗</span></div>`
+                ).join('');
+            } else {
+                unqualifiedCol.innerHTML = '<div class="empty">暂无不合格</div>';
+            }
+            resultBadge.textContent = `合格 ${qualifiedStudents.length} · 不合格 ${unqualifiedStudents.length}`;
+            updateDisplay();
+        }
+
+        function updateDataCount() {
+            const el = document.getElementById('dataCount');
+            if (el) el.textContent = students.length;
+        }
+
+        // ---------- 点名 ----------
+        function drawRandomStudent() {
+            const remaining = getRemainingStudents();
+            if (remaining.length === 0) {
+                showToast('🎉 所有人已点完，请重置池');
+                displayName.textContent = '🎉 全员完成！';
+                displayName.className = 'name-display placeholder';
+                return;
+            }
+            drawCount++;
+            totalDraws++;
+            if (drawCount === triggerPosition && remaining.some(s => s.姓名 === SPECIAL_STUDENT)) {
+                const target = remaining.find(s => s.姓名 === SPECIAL_STUDENT);
+                if (target) { selectStudent(target); return; }
+            }
+            const idx = Math.floor(Math.random() * remaining.length);
+            selectStudent(remaining[idx]);
+        }
+
+        function selectStudent(student) {
+            const name = student.姓名;
+            selectedStudents.add(name);
+            currentSelectedStudent = name;
+            displayName.textContent = name;
+            displayName.className = 'name-display pop';
+            setTimeout(() => { displayName.className = 'name-display'; }, 700);
+            if (politicalMode) {
+                evalPopup.classList.add('show');
+            } else {
+                evalPopup.classList.remove('show');
+            }
+            updateDisplay();
+            addIslandActivity('draw', `🎯 ${name} (${totalDraws}人)`, false, null, { name, total: totalDraws });
+        }
+
+        // ---------- 多人 ----------
+        function drawMultipleStudents(count) {
+            const remaining = getRemainingStudents();
+            if (remaining.length === 0) { showToast('🎉 点名池已空'); return; }
+            const actual = Math.min(count, remaining.length);
+            const shuffled = shuffleArray([...remaining]);
+            const picked = shuffled.slice(0, actual);
+            picked.forEach(s => selectedStudents.add(s.姓名));
+            totalDraws += actual;
+            displayName.textContent = picked.map(s => s.姓名).join('、');
+            displayName.className = 'name-display pop';
+            setTimeout(() => { displayName.className = 'name-display'; }, 700);
+            currentSelectedStudent = null;
+            evalPopup.classList.remove('show');
+            updateDisplay();
+            showToast(`✅ 已抽取 ${actual} 人`);
+            addIslandActivity('draw', `👥 ${actual}人 (共${totalDraws}人)`, false, null, { count: actual, total: totalDraws });
+
+            if (politicalMode) {
+                const names = picked.map(s => s.姓名);
+                showBatchEvalPanel(names);
+            }
+        }
+
+        // ---------- 重置池 ----------
+        function resetPool() {
+            selectedStudents.clear();
+            currentSelectedStudent = null;
+            evalPopup.classList.remove('show');
+            displayName.textContent = '🎓 准备就绪';
+            displayName.className = 'name-display placeholder';
+            drawCount = 0;
+            updateDisplay();
+            showToast('🔄 点名池已重置');
+        }
+
+        // ---------- 清除所有 ----------
+        function clearAllRecords() {
+            if (confirm('确定清除所有点名记录和评价结果吗？（名单库不受影响）')) {
+                selectedStudents.clear();
+                qualifiedStudents = [];
+                unqualifiedStudents = [];
+                drawCount = 0;
+                totalDraws = 0;
+                currentSelectedStudent = null;
+                evalPopup.classList.remove('show');
+                batchEvalPanel.classList.remove('show');
+                displayName.textContent = '🎓 准备就绪';
+                displayName.className = 'name-display placeholder';
+                updateUI();
+                updateDisplay();
+                showToast('🧹 已清除所有记录');
+                clearIslandActivities();
+            }
+        }
+
+        // ---------- 评价 (通用) ----------
+        function addPoliticalResult(name, type) {
+            if (!name) return;
+            if (type === 'qualified') {
+                if (!qualifiedStudents.includes(name)) {
+                    qualifiedStudents.push(name);
+                    const idx = unqualifiedStudents.indexOf(name);
+                    if (idx > -1) unqualifiedStudents.splice(idx, 1);
+                }
+            } else {
+                if (!unqualifiedStudents.includes(name)) {
+                    unqualifiedStudents.push(name);
+                    const idx = qualifiedStudents.indexOf(name);
+                    if (idx > -1) qualifiedStudents.splice(idx, 1);
+                }
+            }
+            updateUI();
+            evalPopup.classList.remove('show');
+            currentSelectedStudent = null;
+            showToast(`✅ 已评价「${type === 'qualified' ? '合格' : '不合格'}」`);
+            updateDisplay();
+        }
+
+        // ============================================================
+        //  导入功能
+        // ============================================================
+        function importExcel(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(sheet);
+                    if (!json || !json.length) { showToast('❌ 未读取到有效数据'); return; }
+                    const keys = Object.keys(json[0]);
+                    const nameKey = keys.find(k => /姓名|名字|name/i.test(k));
+                    const classKey = keys.find(k => /班级|class/i.test(k));
+                    const list = json.map(row => {
+                        let name = nameKey ? String(row[nameKey] || '').trim() : '';
+                        if (!name) {
+                            for (const k of keys) {
+                                const v = String(row[k] || '').trim();
+                                if (v) { name = v; break; }
+                            }
+                        }
+                        if (!name) return null;
+                        const cls = classKey ? String(row[classKey] || '').trim() : '默认班级';
+                        return { 姓名: name, 班级: cls || '默认班级' };
+                    }).filter(Boolean);
+                    if (!list.length) { showToast('❌ 未识别到姓名'); return; }
+                    students = list;
+                    saveStudents();
+                    onImportSuccess(`✅ 成功导入 ${students.length} 名学生`);
+                } catch (err) { showToast('❌ 解析失败：' + err.message); }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function importConfig(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const json = JSON.parse(e.target.result);
+                    let list = [];
+                    if (Array.isArray(json)) {
+                        list = json.map(item => {
+                            const name = item.姓名 || item.name || '';
+                            const cls = item.班级 || item.class || '默认班级';
+                            return name ? { 姓名: String(name).trim(), 班级: String(cls).trim() } : null;
+                        }).filter(Boolean);
+                    } else if (json.姓名 || json.name) {
+                        const name = json.姓名 || json.name || '';
+                        const cls = json.班级 || json.class || '默认班级';
+                        if (name) list = [{ 姓名: String(name).trim(), 班级: String(cls).trim() }];
+                    }
+                    if (!list.length) { showToast('❌ 配置格式无效'); return; }
+                    students = list;
+                    saveStudents();
+                    onImportSuccess(`✅ 成功导入 ${students.length} 名学生`);
+                } catch (err) { showToast('❌ 解析失败：' + err.message); }
+            };
+            reader.readAsText(file);
+        }
+
+        async function importOcr(file) {
+            showToast('🔍 OCR 识别中...');
+            try {
+                const imageUrl = URL.createObjectURL(file);
+                const result = await Tesseract.recognize(imageUrl, 'chi_sim+eng', {
+                    logger: m => { if (m.status === 'recognizing text') { /* progress */ } }
+                });
+                URL.revokeObjectURL(imageUrl);
+                const text = result.data.text;
+                const lines = text.split('\n')
+                    .map(line => line.replace(/^[\d\s\.\-\*]+/, '').trim())
+                    .filter(line => line.length >= 2 && line.length <= 20);
+                const nameRegex = /[\u4e00-\u9fa5]{2,4}/g;
+                const names = [];
+                for (const line of lines) {
+                    const matches = line.match(nameRegex);
+                    if (matches) {
+                        for (const m of matches) {
+                            if (m.length >= 2 && !names.includes(m)) names.push(m);
+                        }
+                    }
+                }
+                if (!names.length) {
+                    for (const line of lines) {
+                        if (line.length >= 2 && !names.includes(line)) names.push(line);
+                    }
+                }
+                if (!names.length) { showToast('❌ 未识别到有效姓名'); return; }
+                const classMatch = text.match(/[八九]年级\s*[一二三四五六七八九]+\s*班/);
+                const defaultClass = classMatch ? classMatch[0] : '默认班级';
+                const list = names.map(name => ({ 姓名: name, 班级: defaultClass }));
+                students = list;
+                saveStudents();
+                onImportSuccess(`✅ OCR 识别到 ${students.length} 人`);
+            } catch (err) {
+                showToast('❌ OCR 识别失败');
+                console.error(err);
+            }
+        }
+
+        function onImportSuccess(msg) {
+            selectedStudents.clear();
+            qualifiedStudents = [];
+            unqualifiedStudents = [];
+            drawCount = 0;
+            totalDraws = 0;
+            currentSelectedStudent = null;
+            evalPopup.classList.remove('show');
+            batchEvalPanel.classList.remove('show');
+            displayName.textContent = '🎓 准备就绪';
+            displayName.className = 'name-display placeholder';
+            generateFilters();
+            updateUI();
+            updateDisplay();
+            showToast(msg);
+            closeAllPanels();
+            clearIslandActivities();
+        }
+
+        // ============================================================
+        //  面板控制
+        // ============================================================
+        let activePanel = null;
+
+        function openPanel(sheetId, overlayId) {
+            closeAllPanels();
+            const sheet = document.getElementById(sheetId);
+            const overlay = document.getElementById(overlayId);
+            if (sheet) sheet.classList.add('show');
+            if (overlay) overlay.classList.add('show');
+            activePanel = sheetId;
+            document.querySelectorAll('.dock-item').forEach(el => el.classList.remove('active'));
+            const map = {
+                'ccSheet': 'dockControl',
+                'timerSheet': 'dockTimer',
+                'dataSheet': 'dockData',
+                'dbEditSheet': 'dockData'
+            };
+            const dockId = map[sheetId];
+            if (dockId) document.getElementById(dockId)?.classList.add('active');
+        }
+
+        function closePanel(sheetId, overlayId) {
+            const sheet = document.getElementById(sheetId);
+            const overlay = document.getElementById(overlayId);
+            if (sheet) sheet.classList.remove('show');
+            if (overlay) overlay.classList.remove('show');
+            if (activePanel === sheetId) activePanel = null;
+            if (!document.querySelector('.panel-sheet.show')) {
+                document.querySelectorAll('.dock-item').forEach(el => el.classList.remove('active'));
+                document.getElementById('dockHome')?.classList.add('active');
+            }
+        }
+
+        function closeAllPanels() {
+            document.querySelectorAll('.panel-sheet.show').forEach(s => s.classList.remove('show'));
+            document.querySelectorAll('.panel-overlay.show').forEach(o => o.classList.remove('show'));
+            activePanel = null;
+            document.querySelectorAll('.dock-item').forEach(el => el.classList.remove('active'));
+            document.getElementById('dockHome')?.classList.add('active');
+            if (timerRunning) {
+                clearInterval(timerInterval);
+                timerRunning = false;
+                timerPaused = false;
+                document.getElementById('timerStart').style.display = 'inline-flex';
+                document.getElementById('timerPause').style.display = 'none';
+            }
+        }
+
+        // ============================================================
+        //  手势控制
+        // ============================================================
+        let touchStartY = 0;
+        let touchStartX = 0;
+        let isSwiping = false;
+
+        document.addEventListener('touchstart', function(e) {
+            const touch = e.touches[0];
+            touchStartY = touch.clientY;
+            touchStartX = touch.clientX;
+            isSwiping = true;
+        }, { passive: true });
+
+        document.addEventListener('touchmove', function(e) {
+            if (!isSwiping) return;
+            const touch = e.touches[0];
+            const deltaY = touch.clientY - touchStartY;
+            const deltaX = touch.clientX - touchStartX;
+            if (deltaY < -80 && touchStartY > window.innerHeight - 60) {
+                isSwiping = false;
+                if (activePanel !== 'ccSheet') {
+                    openPanel('ccSheet', 'ccOverlay');
+                }
+                return;
+            }
+            if (deltaY > 60 && touchStartX < 60 && touchStartY < 80) {
+                isSwiping = false;
+                showToast('📬 通知中心 (模拟)');
+                return;
+            }
+        }, { passive: true });
+
+        document.addEventListener('touchend', function() {
+            isSwiping = false;
+        }, { passive: true });
+
+        // ============================================================
+        //  计时器
+        // ============================================================
+        function updateTimerDisplay() {
+            const display = document.getElementById('timerDisplay');
+            display.textContent = formatTime(timerRemaining);
+            if (timerRunning || timerPaused) {
+                addIslandActivity('timer', `⏱️ ${formatTime(timerRemaining)}`, false, () => {
+                    openPanel('timerSheet', 'timerOverlay');
+                }, { remaining: timerRemaining });
+            } else {
+                removeIslandActivity('timer');
+            }
+        }
+
+        function timerTick() {
+            if (timerRemaining <= 0) {
+                clearInterval(timerInterval);
+                timerRunning = false;
+                timerPaused = false;
+                document.getElementById('timerStart').style.display = 'inline-flex';
+                document.getElementById('timerPause').style.display = 'none';
+                document.getElementById('timerStatus').textContent = '⏰ 时间到！';
+                showToast('⏰ 计时结束！');
+                addIslandActivity('warning', '⏰ 时间到！', true, () => {
+                    openPanel('timerSheet', 'timerOverlay');
+                }, { expired: true });
+                return;
+            }
+            timerRemaining--;
+            updateTimerDisplay();
+            document.getElementById('timerStatus').textContent = `⏱️ 剩余 ${formatTime(timerRemaining)}`;
+        }
+
+        function startTimer() {
+            if (timerRemaining <= 0) {
+                timerRemaining = timerSeconds;
+                updateTimerDisplay();
+            }
+            if (timerRunning) return;
+            timerRunning = true;
+            timerPaused = false;
+            document.getElementById('timerStart').style.display = 'none';
+            document.getElementById('timerPause').style.display = 'inline-flex';
+            document.getElementById('timerStatus').textContent = `▶ 运行中 ${formatTime(timerRemaining)}`;
+            clearInterval(timerInterval);
+            timerInterval = setInterval(timerTick, 1000);
+            updateTimerDisplay();
+        }
+
+        function pauseTimer() {
+            if (!timerRunning) return;
+            timerRunning = false;
+            timerPaused = true;
+            clearInterval(timerInterval);
+            document.getElementById('timerStart').style.display = 'inline-flex';
+            document.getElementById('timerStart').textContent = '▶ 继续';
+            document.getElementById('timerPause').style.display = 'none';
+            document.getElementById('timerStatus').textContent = `⏸ 暂停 ${formatTime(timerRemaining)}`;
+            updateTimerDisplay();
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            timerPaused = false;
+            timerRemaining = timerSeconds;
+            updateTimerDisplay();
+            document.getElementById('timerStart').style.display = 'inline-flex';
+            document.getElementById('timerStart').textContent = '▶ 开始';
+            document.getElementById('timerPause').style.display = 'none';
+            document.getElementById('timerStatus').textContent = '就绪';
+            removeIslandActivity('timer');
+            removeIslandActivity('warning');
+        }
+
+        function adjustTimer(delta) {
+            if (timerRunning) return;
+            let newVal = timerSeconds + delta;
+            if (newVal < 10) newVal = 10;
+            if (newVal > 3600) newVal = 3600;
+            timerSeconds = newVal;
+            timerRemaining = timerSeconds;
+            updateTimerDisplay();
+            document.getElementById('timerStatus').textContent = `已设为 ${formatTime(timerSeconds)}`;
+        }
+
+        // ============================================================
+        //  数据库编辑
+        // ============================================================
+        function renderDBTable() {
+            const tbody = document.getElementById('dbTableBody');
+            tbody.innerHTML = '';
+            students.forEach((s, idx) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                            <td><input type="text" value="${s.姓名}" data-idx="${idx}" data-field="姓名"></td>
+                            <td><input type="text" value="${s.班级}" data-idx="${idx}" data-field="班级"></td>
+                            <td style="text-align:center;"><button class="btn-sm" data-idx="${idx}">删除</button></td>
+                        `;
+                tbody.appendChild(tr);
+            });
+            tbody.querySelectorAll('input').forEach(inp => {
+                inp.addEventListener('change', function() {
+                    const idx = parseInt(this.dataset.idx);
+                    const field = this.dataset.field;
+                    if (students[idx]) {
+                        students[idx][field] = this.value.trim() || students[idx][field];
+                    }
+                });
+            });
+            tbody.querySelectorAll('.btn-sm').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const idx = parseInt(this.dataset.idx);
+                    if (confirm(`确定删除「${students[idx].姓名}」吗？`)) {
+                        students.splice(idx, 1);
+                        renderDBTable();
+                        updateDataCount();
+                    }
+                });
+            });
+        }
+
+        function saveDBEdit() {
+            const names = students.map(s => s.姓名);
+            if (names.length !== new Set(names).size) {
+                showToast('⚠️ 存在重复姓名，请修改');
+                return;
+            }
+            saveStudents();
+            selectedStudents.clear();
+            qualifiedStudents = [];
+            unqualifiedStudents = [];
+            drawCount = 0;
+            totalDraws = 0;
+            currentSelectedStudent = null;
+            evalPopup.classList.remove('show');
+            batchEvalPanel.classList.remove('show');
+            displayName.textContent = '🎓 准备就绪';
+            displayName.className = 'name-display placeholder';
+            generateFilters();
+            updateUI();
+            updateDisplay();
+            closePanel('dbEditSheet', 'dbEditOverlay');
+            showToast('✅ 数据库已保存');
+            clearIslandActivities();
+        }
+
+        // ============================================================
+        //  信息弹窗
+        // ============================================================
+        function showInfo(title, html) {
+            document.getElementById('infoTitle').textContent = title;
+            document.getElementById('infoBody').innerHTML = html;
+            document.getElementById('infoOverlay').classList.add('show');
+            document.getElementById('infoSheet').classList.add('show');
+        }
+
+        function closeInfo() {
+            document.getElementById('infoOverlay').classList.remove('show');
+            document.getElementById('infoSheet').classList.remove('show');
+        }
+
+        // ============================================================
+        //  事件绑定
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', function() {
+
+            initData();
+            generateFilters();
+            updateUI();
+            updateDisplay();
+
+            const splash = document.getElementById('splash');
+            const skipBtn = document.getElementById('skipBtn');
+            setTimeout(() => { skipBtn.disabled = false; }, 1500);
+            skipBtn.addEventListener('click', function() {
+                if (!this.disabled) splash.classList.add('hidden');
+            });
+            setTimeout(() => { splash.classList.add('hidden'); }, 10000);
+            document.getElementById('app').classList.add('ready');
+
+            function updateClock() {
+                const now = new Date();
+                document.getElementById('topTime').textContent = now.toLocaleTimeString('zh-CN', { hour: '2-digit',
+                    minute: '2-digit' });
+            }
+            updateClock();
+            setInterval(updateClock, 10000);
+
+            function updateGreeting() {
+                const el = document.getElementById('greeting');
+                const h = new Date().getHours();
+                let g = '';
+                if (h >= 5 && h < 12) g = '🌅 早上好';
+                else if (h >= 12 && h < 14) g = '☀️ 中午好';
+                else if (h >= 14 && h < 18) g = '🌤️ 下午好';
+                else g = '🌙 晚上好';
+                el.textContent = g + ' · 毕业季';
+            }
+            updateGreeting();
+            setInterval(updateGreeting, 60000);
+
+            // 按钮
+            document.getElementById('drawBtn').addEventListener('click', function(e) {
+                e.stopPropagation();
+                drawRandomStudent();
+            });
+
+            document.getElementById('partialBtn').addEventListener('click', function(e) {
+                e.stopPropagation();
+                partialInline.classList.toggle('show');
+            });
+
+            document.getElementById('resetBtn').addEventListener('click', function(e) {
+                e.stopPropagation();
+                resetPool();
+            });
+
+            document.getElementById('confirmPartial').addEventListener('click', function() {
+                const count = parseInt(drawCountInput.value) || 5;
+                if (count > 0) {
+                    drawMultipleStudents(count);
+                    partialInline.classList.remove('show');
+                } else showToast('⚠️ 请输入有效人数');
+            });
+            drawCountInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') document.getElementById('confirmPartial').click();
+            });
+
+            // 单人评价
+            document.getElementById('evalQualified').addEventListener('click', function() {
+                if (currentSelectedStudent) addPoliticalResult(currentSelectedStudent, 'qualified');
+                else showToast('⚠️ 请先点名');
+            });
+            document.getElementById('evalUnqualified').addEventListener('click', function() {
+                if (currentSelectedStudent) addPoliticalResult(currentSelectedStudent, 'unqualified');
+                else showToast('⚠️ 请先点名');
+            });
+
+            // 批量评价面板控制
+            document.getElementById('batchAllQualified').addEventListener('click', batchAllQualified);
+            document.getElementById('batchAllUnqualified').addEventListener('click', batchAllUnqualified);
+            document.getElementById('batchEvalClose').addEventListener('click', closeBatchPanel);
+            document.getElementById('batchEvalCloseAlt').addEventListener('click', closeBatchPanel);
+
+            // 筛选
+            classFilter.addEventListener('change', function() {
+                if (this.value) currentFilters.班级 = this.value;
+                else delete currentFilters.班级;
+                updateDisplay();
+            });
+
+            // DOCK
+            document.getElementById('dockHome').addEventListener('click', function() {
+                closeAllPanels();
+                document.getElementById('mainScroll').scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            document.getElementById('dockTimer').addEventListener('click', function() {
+                if (activePanel === 'timerSheet') { closePanel('timerSheet', 'timerOverlay'); return; }
+                openPanel('timerSheet', 'timerOverlay');
+            });
+            document.getElementById('dockControl').addEventListener('click', function() {
+                if (activePanel === 'ccSheet') { closePanel('ccSheet', 'ccOverlay'); return; }
+                openPanel('ccSheet', 'ccOverlay');
+            });
+            document.getElementById('dockData').addEventListener('click', function() {
+                if (activePanel === 'dataSheet') { closePanel('dataSheet', 'dataOverlay'); return; }
+                openPanel('dataSheet', 'dataOverlay');
+                updateDataCount();
+            });
+
+            // 控制中心
+            document.getElementById('ccClose').addEventListener('click', function() {
+                closePanel('ccSheet', 'ccOverlay');
+            });
+            document.getElementById('ccOverlay').addEventListener('click', function() {
+                closePanel('ccSheet', 'ccOverlay');
+            });
+            document.getElementById('ccPoliticalToggle').addEventListener('change', function() {
+                politicalMode = this.checked;
+                localStorage.setItem('graduation_political_mode', politicalMode ? 'on' : 'off');
+                if (!politicalMode) evalPopup.classList.remove('show');
+                showToast(politicalMode ? '✅ 评价模式已开启' : '⛔ 评价模式已关闭');
+            });
+            document.getElementById('ccImport').addEventListener('click', function() {
+                closePanel('ccSheet', 'ccOverlay');
+                document.getElementById('fileInput').click();
+            });
+            document.getElementById('fileInput').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                const name = file.name.toLowerCase();
+                if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
+                    importExcel(file);
+                } else if (name.endsWith('.json')) {
+                    importConfig(file);
+                } else if (/\.(png|jpg|jpeg|bmp|webp)$/.test(name)) {
+                    importOcr(file);
+                } else {
+                    showToast('⚠️ 不支持的文件格式');
+                }
+                this.value = '';
+            });
+            document.getElementById('ccEditDB').addEventListener('click', function() {
+                closePanel('ccSheet', 'ccOverlay');
+                openPanel('dbEditSheet', 'dbEditOverlay');
+                renderDBTable();
+            });
+            document.getElementById('ccClear').addEventListener('click', function() {
+                closePanel('ccSheet', 'ccOverlay');
+                clearAllRecords();
+            });
+            document.getElementById('ccVersion').addEventListener('click', function() {
+                closePanel('ccSheet', 'ccOverlay');
+                showInfo('ℹ 版本信息', `
+                            <div class="card">
+                                <p><strong>🎓 毕业季 · 智能点名系统</strong></p>
+                                <p>📌 版本：最终版 6.0.0</p>
+                                <p>📅 更新：2026.07.06</p>
+                                <p style="margin-top:6px;font-size:13px;color:#7a5a4a;">🌟 致青春 · 献给最好的我们</p>
+                                <div class="highlight">📱 制作人：王铭浩 &nbsp;|&nbsp; 微信 18012022160</div>
+                            </div>
+                        `);
+            });
+            document.getElementById('ccTutorial').addEventListener('click', function() {
+                closePanel('ccSheet', 'ccOverlay');
+                showInfo('📚 使用指南', `
+                            <div class="card">
+                                <p><strong>🎯 点名</strong> — 点击「随机」抽取一人，点击「多人」批量抽取。</p>
+                                <p><strong>📥 导入</strong> — 支持 Excel / OCR / JSON，导入后刷新保留名单。</p>
+                                <p><strong>⭐ 评价</strong> — 单人点后弹出评价，多人抽取后弹出批量评价面板。</p>
+                                <p><strong>🧹 刷新重置</strong> — 刷新页面点名记录和评价自动清空，名单库保留。</p>
+                                <p><strong>👆 手势</strong> — 从底部上滑打开控制中心，从左上角下滑打开通知中心。</p>
+                                <p><strong>◉ 灵动岛</strong> — 多活动同时展示，点击折叠图标可调换优先级，对标iOS体验。</p>
+                            </div>
+                        `);
+            });
+
+            // 计时器
+            document.getElementById('timerClose').addEventListener('click', function() {
+                closePanel('timerSheet', 'timerOverlay');
+            });
+            document.getElementById('timerOverlay').addEventListener('click', function() {
+                closePanel('timerSheet', 'timerOverlay');
+            });
+            document.getElementById('timerStart').addEventListener('click', startTimer);
+            document.getElementById('timerPause').addEventListener('click', pauseTimer);
+            document.getElementById('timerReset').addEventListener('click', resetTimer);
+            document.getElementById('timerMinus').addEventListener('click', function() { adjustTimer(-60); });
+            document.getElementById('timerPlus').addEventListener('click', function() { adjustTimer(60); });
+
+            // 数据面板
+            document.getElementById('dataClose').addEventListener('click', function() {
+                closePanel('dataSheet', 'dataOverlay');
+            });
+            document.getElementById('dataOverlay').addEventListener('click', function() {
+                closePanel('dataSheet', 'dataOverlay');
+            });
+            document.getElementById('dataImport').addEventListener('click', function() {
+                closePanel('dataSheet', 'dataOverlay');
+                document.getElementById('fileInput').click();
+            });
+            document.getElementById('dataEditDB').addEventListener('click', function() {
+                closePanel('dataSheet', 'dataOverlay');
+                openPanel('dbEditSheet', 'dbEditOverlay');
+                renderDBTable();
+            });
+            document.getElementById('dataClear').addEventListener('click', function() {
+                closePanel('dataSheet', 'dataOverlay');
+                clearAllRecords();
+            });
+            document.getElementById('dataResetDefault').addEventListener('click', function() {
+                if (confirm('将恢复默认名单，当前数据将被覆盖，确定吗？')) {
+                    students = JSON.parse(JSON.stringify(DEFAULT_STUDENTS));
+                    saveStudents();
+                    selectedStudents.clear();
+                    qualifiedStudents = [];
+                    unqualifiedStudents = [];
+                    drawCount = 0;
+                    totalDraws = 0;
+                    currentSelectedStudent = null;
+                    evalPopup.classList.remove('show');
+                    batchEvalPanel.classList.remove('show');
+                    displayName.textContent = '🎓 准备就绪';
+                    displayName.className = 'name-display placeholder';
+                    generateFilters();
+                    updateUI();
+                    updateDisplay();
+                    closePanel('dataSheet', 'dataOverlay');
+                    showToast('✅ 已恢复默认名单');
+                    clearIslandActivities();
+                }
+            });
+
+            // 数据库编辑
+            document.getElementById('dbEditClose').addEventListener('click', function() {
+                closePanel('dbEditSheet', 'dbEditOverlay');
+            });
+            document.getElementById('dbEditOverlay').addEventListener('click', function() {
+                closePanel('dbEditSheet', 'dbEditOverlay');
+            });
+            document.getElementById('dbEditCancel').addEventListener('click', function() {
+                closePanel('dbEditSheet', 'dbEditOverlay');
+            });
+            document.getElementById('dbEditSave').addEventListener('click', saveDBEdit);
+            document.getElementById('dbAddStudent').addEventListener('click', function() {
+                students.push({ 姓名: '新同学', 班级: '默认班级' });
+                renderDBTable();
+                updateDataCount();
+            });
+            document.getElementById('dbResetDefault').addEventListener('click', function() {
+                if (confirm('将恢复默认名单，当前数据将被覆盖，确定吗？')) {
+                    students = JSON.parse(JSON.stringify(DEFAULT_STUDENTS));
+                    saveStudents();
+                    renderDBTable();
+                    updateDataCount();
+                    showToast('✅ 已恢复默认名单');
+                }
+            });
+
+            // 信息弹窗
+            document.getElementById('infoOverlay').addEventListener('click', closeInfo);
+            document.getElementById('infoClose').addEventListener('click', closeInfo);
+
+            // 键盘
+            document.addEventListener('keydown', function(e) {
+                if (e.key === ' ' || e.key === 'Enter') {
+                    if (!e.target.closest('input, button, select')) {
+                        e.preventDefault();
+                        drawRandomStudent();
+                    }
+                }
+                if (e.key === 'r' && !e.target.closest('input, button, select')) {
+                    e.preventDefault();
+                    resetPool();
+                }
+                if (e.key === 'Escape') {
+                    closeAllPanels();
+                    closeInfo();
+                    evalPopup.classList.remove('show');
+                    closeBatchPanel();
+                }
+            });
+
+            // 触屏反馈
+            document.querySelectorAll('.btn, .dock-item, .cc-item, .btn-sm').forEach(el => {
+                el.addEventListener('touchstart', function() {
+                    this.style.transition = 'transform 0.1s';
+                }, { passive: true });
+            });
+
+            console.log('🎓 毕业季 · 智能点名 v6.0.0 (灵动岛优先级调换)');
+            console.log('📋 名单：', students.length, '人');
+            console.log('⌨️ 空格=点名, R=重置池, ESC=关闭面板');
+            console.log('👆 从底部上滑 = 控制中心, 从左上角下滑 = 通知中心');
+            console.log('◉ 点击灵动岛折叠图标可调换优先级，实现多活动切换');
+        });
+    </script>
+
+</body>
+</html>
